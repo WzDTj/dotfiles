@@ -36,6 +36,10 @@ trap cleanup EXIT
 trap 'exit 130' INT
 trap 'exit 143' TERM
 
+cat > "$TEMP_DIR/instructions" <<'EOF'
+Generate one English Git commit subject from the supplied staged changes. Use imperative mood, at most 50 characters, and Conventional Commits when suitable. Return the subject only. Do not invoke tools.
+EOF
+
 generate_message() {
   local files diff base tree prompt line candidate="" status=0
   base="$(git rev-parse --verify HEAD 2>/dev/null || git hash-object -w -t tree /dev/null)" || return 1
@@ -73,7 +77,18 @@ EOF
   : > "$TEMP_DIR/message" || return 1
   codex exec \
     --model "$MODEL" \
+    --ignore-user-config \
+    --cd "$TEMP_DIR" \
+    --skip-git-repo-check \
     -c 'model_reasoning_effort="low"' \
+    -c "model_instructions_file=\"$TEMP_DIR/instructions\"" \
+    -c 'project_doc_max_bytes=0' \
+    -c 'web_search="disabled"' \
+    -c 'analytics.enabled=false' \
+    -c 'otel.metrics_exporter="none"' \
+    --disable plugins --disable apps --disable memories \
+    --disable multi_agent --disable skill_search --disable hooks \
+    --disable shell_tool --disable unified_exec --disable shell_snapshot \
     --sandbox read-only \
     --ephemeral \
     --output-last-message "$TEMP_DIR/message" \
