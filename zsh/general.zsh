@@ -15,6 +15,40 @@ alias fm=$FILE_MANAGER
 # FZF
 export FZF_DEFAULT_COMMAND='rg --files --no-ignore --hidden --follow -g "!{.git,node_modules}/*" 2> /dev/null'
 
+# Open the only file matching an rg search; otherwise keep rg's normal output.
+rg-edit() {
+	if (( $# == 0 )); then
+		command rg
+		return $?
+	fi
+
+	local matches probe_status editor
+	local -a matching_files
+
+	matches="$(command rg --files-with-matches "$@" 2>/dev/null)"
+	probe_status=$?
+
+	if (( probe_status > 1 )); then
+		command rg "$@"
+		return $?
+	fi
+
+	if [[ -n $matches ]]; then
+		matching_files=("${(@f)matches}")
+	else
+		matching_files=()
+	fi
+
+	if (( ${#matching_files} == 1 )); then
+		editor="${EDITOR:-vi}"
+		command ${=editor} -- "${matching_files[1]}"
+		return $?
+	fi
+
+	command rg "$@"
+}
+alias rge=rg-edit
+
 # Proxy by surge
 export HTTPS_PROXY=http://127.0.0.1:6152
 export HTTP_PROXY=http://127.0.0.1:6152

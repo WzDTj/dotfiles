@@ -1,8 +1,13 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-MODEL="${AI_COMMIT_MODEL:-gpt-5.6-luna}"
+MODEL="${AI_COMMIT_MODEL:-gpt-6-luna}"
 DIFF_LIMIT="${AI_COMMIT_DIFF_LIMIT:-12000}"
+
+if [[ ! "$DIFF_LIMIT" =~ ^[1-9][0-9]*$ ]]; then
+  echo "Error: AI_COMMIT_DIFF_LIMIT must be a positive integer without leading zeros." >&2
+  exit 1
+fi
 
 if ! command -v codex >/dev/null 2>&1; then
   echo "Error: 'codex' command not found." >&2
@@ -14,21 +19,41 @@ if ! git rev-parse --is-inside-work-tree >/dev/null 2>&1; then
   exit 1
 fi
 
-FILES="$(git diff --staged --name-only)"
-DIFF="$(git diff --staged --no-color)"
+TEMP_DIR="$(mktemp -d)"
+CODEX_PID=""
+MSG=""
+STAGED_TREE=""
 
-if [ -z "$DIFF" ]; then
-  echo "No staged changes. Stage files first." >&2
-  exit 1
-fi
+cleanup() {
+  if [[ -n "$CODEX_PID" ]]; then
+    kill "$CODEX_PID" 2>/dev/null || true
+    wait "$CODEX_PID" 2>/dev/null || true
+  fi
+  rm -rf "$TEMP_DIR"
+}
 
-if [ "${#DIFF}" -gt "$DIFF_LIMIT" ]; then
-  DIFF="${DIFF:0:DIFF_LIMIT}"
-fi
+trap cleanup EXIT
+trap 'exit 130' INT
+trap 'exit 143' TERM
 
-build_prompt() {
-  cat <<EOF
+generate_message() {
+  local files diff base tree prompt line candidate="" status=0
+  base="$(git rev-parse --verify HEAD 2>/dev/null || git hash-object -w -t tree /dev/null)" || return 1
+  tree="$(git write-tree)" || return 1
+  files="$(git diff --name-only "$base" "$tree")" || return 1
+  if [[ -z "$files" ]]; then
+    echo "No staged changes. Stage files first." >&2
+    return 1
+  fi
+
+  diff="$(git diff --no-color --no-ext-diff --no-textconv --unified=1 "$base" "$tree")" || return 1
+  if [[ "${#diff}" -gt "$DIFF_LIMIT" ]]; then
+    diff="${diff:0:DIFF_LIMIT}"$'\n'"[Diff truncated to $DIFF_LIMIT characters.]"
+  fi
+
+  prompt="$(cat <<EOF
 Generate ONE concise git commit subject line.
+Use only the supplied staged changes; do not read files or run tools.
 
 Rules:
 - Max 50 chars
@@ -37,104 +62,82 @@ Rules:
 - Output subject only, no code block, no explanation
 
 Staged files:
-$FILES
+$files
 
 Staged diff:
-$DIFF
+$diff
 EOF
-}
+)" || return 1
 
-run_codex_with_loading() {
-  local prompt="$1"
-  local out_file="$2"
-  local err_file="$3"
-  local pid spinner index
+  printf 'Generating commit message...\n' >&2
+  : > "$TEMP_DIR/message" || return 1
+  codex exec \
+    --model "$MODEL" \
+    -c 'model_reasoning_effort="low"' \
+    --sandbox read-only \
+    --ephemeral \
+    --output-last-message "$TEMP_DIR/message" \
+    - <<< "$prompt" >/dev/null 2>"$TEMP_DIR/error" &
+  CODEX_PID=$!
+  wait "$CODEX_PID" || status=$?
+  CODEX_PID=""
 
-  spinner='|/-\\'
-  index=0
-
-  (
-    printf "%s" "$prompt" | codex exec --model "$MODEL" --sandbox read-only --output-last-message "$out_file" >/dev/null 2>"$err_file"
-  ) &
-  pid=$!
-
-  while kill -0 "$pid" >/dev/null 2>&1; do
-    printf "\rGenerating commit message... %s" "${spinner:index:1}" >&2
-    index=$(( (index + 1) % 4 ))
-    sleep 0.1
-  done
-
-  wait "$pid"
-  local status=$?
-
-  if [ "$status" -eq 0 ]; then
-    printf "\rGenerating commit message... done\n" >&2
-  else
-    printf "\rGenerating commit message... failed\n" >&2
-  fi
-
-  return "$status"
-}
-
-generate_message() {
-  local prompt raw out_file err_file
-  prompt="$(build_prompt)"
-  out_file="$(mktemp)"
-  err_file="$(mktemp)"
-
-  if ! run_codex_with_loading "$prompt" "$out_file" "$err_file"; then
+  if [[ "$status" -ne 0 ]]; then
     echo "Error: failed to generate commit message with model '$MODEL'." >&2
-    if [ -s "$err_file" ]; then
-      while IFS= read -r line; do
-        echo "$line" >&2
-      done < "$err_file"
-    fi
-    rm -f "$out_file" "$err_file"
+    cat "$TEMP_DIR/error" >&2
     return 1
   fi
 
-  raw="$(<"$out_file")"
-  rm -f "$out_file" "$err_file"
-  raw="${raw//$'\r'/}"
-  raw="${raw#${raw%%[![:space:]]*}}"
-  raw="${raw%%$'\n'*}"
-  raw="${raw#\`\`\`}"; raw="${raw%\`\`\`}"
-  printf "%s" "$raw"
-}
+  while IFS= read -r line || [[ -n "$line" ]]; do
+    line="${line//$'\r'/}"
+    line="${line#"${line%%[![:space:]]*}"}"
+    line="${line%"${line##*[![:space:]]}"}"
+    case "$line" in
+      ''|'```'*) continue ;;
+    esac
+    candidate="$line"
+    break
+  done < "$TEMP_DIR/message"
 
-commit_with_message() {
-  local message="$1"
-  if [ -z "$message" ]; then
-    echo "Commit message cannot be empty." >&2
+  if [[ -z "$candidate" ]]; then
+    echo "Error: Codex returned an empty commit message." >&2
     return 1
   fi
-  git commit -m "$message"
+
+  MSG="$candidate"
+  STAGED_TREE="$tree"
 }
 
-MSG="$(generate_message)"
+generate_message
 
 while true; do
-  echo
-  echo "Suggested commit message:"
-  echo "-------------------------"
-  echo "$MSG"
-  echo "-------------------------"
-  read -r -p "[y] commit, [e] edit, [r] regenerate, [n] cancel: " action
+  printf '\nSuggested commit message:\n-------------------------\n%s\n-------------------------\n' "$MSG"
+  read -r -p "[y] commit, [e] edit, [r] regenerate, [n] cancel: " action || break
 
   case "$action" in
     y|Y)
-      commit_with_message "$MSG"
-      break
+      current_tree="$(git write-tree)" || exit 1
+      if [[ "$current_tree" != "$STAGED_TREE" ]]; then
+        echo "Staged changes have changed. Regenerate the message before committing." >&2
+        continue
+      fi
+      git commit -m "$MSG"
+      exit 0
       ;;
     e|E)
-      read -r -p "Edit message: " edited
+      read -r -p "Edit message: " edited || break
+      edited="${edited#"${edited%%[![:space:]]*}"}"
+      edited="${edited%"${edited##*[![:space:]]}"}"
+      if [[ -z "$edited" ]]; then
+        echo "Commit message cannot be empty." >&2
+        continue
+      fi
       MSG="$edited"
       ;;
     r|R)
-      MSG="$(generate_message)"
+      generate_message || continue
       ;;
     n|N)
-      echo "Cancelled."
       break
       ;;
     *)
@@ -142,3 +145,5 @@ while true; do
       ;;
   esac
 done
+
+echo "Cancelled."
