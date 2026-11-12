@@ -72,6 +72,24 @@
       "skillFolderHash": "b9dcfddcfa7ce43e2e4cf60e724c519be553f149",
       "installedAt": "2026-09-09T01:30:14.055Z",
       "updatedAt": "2026-09-09T01:30:14.055Z"
+    },
+    "migrate-radix-to-base": {
+      "source": "shadcn/ui",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/shadcn/ui.git",
+      "skillPath": "skills/migrate-radix-to-base/SKILL.md",
+      "skillFolderHash": "2d364edf4ed674902835157a698a7ac20780fa0f",
+      "installedAt": "2026-11-09T05:12:29.983Z",
+      "updatedAt": "2026-11-09T05:12:29.983Z"
+    },
+    "shadcn": {
+      "source": "shadcn/ui",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/shadcn/ui.git",
+      "skillPath": "skills/shadcn/SKILL.md",
+      "skillFolderHash": "900e3dff4bc1b341db90a147bee6dbed4c2add3c",
+      "installedAt": "2026-11-09T05:12:29.987Z",
+      "updatedAt": "2026-11-09T05:12:29.987Z"
     }
   },
   "dismissed": {
@@ -83,11 +101,13 @@
     "codex",
     "cursor",
     "droid",
+    "fx",
     "gemini-cli",
     "github-copilot",
     "kilo",
     "kimi-code-cli",
     "opencode",
+    "pi",
     "warp",
     "zed"
   ]
