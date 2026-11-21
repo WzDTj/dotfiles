@@ -90,6 +90,42 @@
       "skillFolderHash": "900e3dff4bc1b341db90a147bee6dbed4c2add3c",
       "installedAt": "2026-11-09T05:12:29.987Z",
       "updatedAt": "2026-11-09T05:12:29.987Z"
+    },
+    "agent-device": {
+      "source": "callstack/agent-device",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/callstack/agent-device.git",
+      "skillPath": "skills/agent-device/SKILL.md",
+      "skillFolderHash": "ae5f0c0d6542f62fe5e3ae0c1a3fe02d4df2c106",
+      "installedAt": "2026-11-14T03:55:55.379Z",
+      "updatedAt": "2026-11-14T03:55:55.379Z"
+    },
+    "android-emulator": {
+      "source": "callstack/agent-device",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/callstack/agent-device.git",
+      "skillPath": "skills/android-emulator/SKILL.md",
+      "skillFolderHash": "98130e2d11b0eadd68827682807657655fd55a32",
+      "installedAt": "2026-11-14T03:55:55.383Z",
+      "updatedAt": "2026-11-14T03:55:55.383Z"
+    },
+    "dogfood": {
+      "source": "callstack/agent-device",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/callstack/agent-device.git",
+      "skillPath": "skills/dogfood/SKILL.md",
+      "skillFolderHash": "6f4025c2b085a313e337c45d74f549ddb7d53d1e",
+      "installedAt": "2026-11-14T03:55:55.384Z",
+      "updatedAt": "2026-11-14T03:55:55.384Z"
+    },
+    "ios-simulator": {
+      "source": "callstack/agent-device",
+      "sourceType": "github",
+      "sourceUrl": "https://github.com/callstack/agent-device.git",
+      "skillPath": "skills/ios-simulator/SKILL.md",
+      "skillFolderHash": "9ba78d888c757557df12109d9c12122af5d2ac72",
+      "installedAt": "2026-11-14T03:55:55.384Z",
+      "updatedAt": "2026-11-14T03:55:55.384Z"
     }
   },
   "dismissed": {
