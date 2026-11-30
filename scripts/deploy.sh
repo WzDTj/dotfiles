@@ -372,17 +372,12 @@ deploy_all() {
         "$HOME/.local/bin"
     echo
     
-    # 6. Opencode - Configuration files
-    log_info "Deploying Opencode configuration..."
-    deploy_file \
-        "$REPO_ROOT/opencode/opencode.json" \
-        "$HOME/.config/opencode/opencode.json" \
-        "opencode: opencode.json" || true
-    
-    deploy_file \
-        "$REPO_ROOT/opencode/oh-my-opencode.json" \
-        "$HOME/.config/opencode/oh-my-opencode.json" \
-        "opencode: oh-my-opencode.json" || true
+    # 6. Antigravity CLI - Shared agent skills
+    log_info "Deploying Antigravity CLI skills..."
+    deploy_directory \
+        "$REPO_ROOT/agents/skills" \
+        "$HOME/.gemini/antigravity-cli/skills" \
+        "Antigravity CLI: skills" || true
     echo
 }
 
@@ -394,7 +389,7 @@ validate_environment() {
     # Check we're in the dotfiles repo
     if [[ ! -d "$REPO_ROOT/zsh" ]] || [[ ! -d "$REPO_ROOT/nvim" ]]; then
         log_error "Not in dotfiles repository root"
-        log_detail "Expected structure: zsh/, nvim/, tmux/, scripts/, opencode/"
+        log_detail "Expected structure: zsh/, nvim/, tmux/, scripts/, agents/"
         exit 1
     fi
     
