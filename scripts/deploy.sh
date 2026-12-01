@@ -379,6 +379,38 @@ deploy_all() {
         "$HOME/.gemini/antigravity-cli/skills" \
         "Antigravity CLI: skills" || true
     echo
+
+    # 7. Lazygit - Config file
+    log_info "Deploying Lazygit configuration..."
+    deploy_file \
+        "$REPO_ROOT/lazygit/config.yml" \
+        "$HOME/Library/Application Support/lazygit/config.yml" \
+        "lazygit: config.yml" || true
+    echo
+
+    # 8. Rex - Config files and auto-IM LaunchAgent
+    log_info "Deploying Rex configuration..."
+    deploy_file \
+        "$REPO_ROOT/rex/init.lua" \
+        "$HOME/.config/rex/init.lua" \
+        "rex: init.lua" || true
+    deploy_file \
+        "$REPO_ROOT/rex/auto-im.lua" \
+        "$HOME/.config/rex/auto-im.lua" \
+        "rex: auto-im.lua" || true
+    deploy_file \
+        "$REPO_ROOT/rex/com.jindantong.rex-auto-im.plist" \
+        "$HOME/Library/LaunchAgents/com.jindantong.rex-auto-im.plist" \
+        "rex: LaunchAgent (auto-im)" || true
+    echo
+
+    # 9. Yazi Sidebar - Single-column config for Rex sidebar pane
+    log_info "Deploying Yazi sidebar configuration..."
+    deploy_directory \
+        "$REPO_ROOT/yazi-sidebar" \
+        "$HOME/.config/yazi-sidebar" \
+        "yazi-sidebar: config directory" || true
+    echo
 }
 
 # ============================================================================

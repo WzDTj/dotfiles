@@ -1,6 +1,29 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
+PRINT_ONLY=false
+
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --print-only)
+      PRINT_ONLY=true
+      shift
+      ;;
+    -h|--help)
+      cat <<'EOF'
+Usage: git-generate-commit-message.sh [--print-only]
+
+  --print-only  Print the generated commit subject to stdout and exit without committing.
+EOF
+      exit 0
+      ;;
+    *)
+      echo "Error: unknown option '$1'." >&2
+      exit 1
+      ;;
+  esac
+done
+
 MODEL="${AI_COMMIT_MODEL:-gpt-6-luna}"
 DIFF_LIMIT="${AI_COMMIT_DIFF_LIMIT:-12000}"
 
@@ -73,7 +96,9 @@ $diff
 EOF
 )" || return 1
 
-  printf 'Generating commit message...\n' >&2
+  if [[ "$PRINT_ONLY" == false ]]; then
+    printf 'Generating commit message...\n' >&2
+  fi
   : > "$TEMP_DIR/message" || return 1
   codex exec \
     --model "$MODEL" \
@@ -124,6 +149,11 @@ EOF
 }
 
 generate_message
+
+if [[ "$PRINT_ONLY" == true ]]; then
+  printf '%s\n' "$MSG"
+  exit 0
+fi
 
 while true; do
   printf '\nSuggested commit message:\n-------------------------\n%s\n-------------------------\n' "$MSG"

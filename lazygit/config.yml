@@ -1,0 +1,13 @@
+disableStartupPopups: true
+
+gui:
+  language: "en"
+  showBottomLine: false
+  showRandomTip: false
+
+customCommands:
+  - key: "<c-a>"
+    context: "files"
+    description: "Generate commit message (git gcm)"
+    command: "git gcm"
+    output: "terminal"

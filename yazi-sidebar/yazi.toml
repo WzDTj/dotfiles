@@ -1,0 +1,7 @@
+[mgr]
+ratio = [0, 1, 0]
+
+[opener]
+edit = [
+  { run = '"$HOME/.local/bin/rex-edit.sh" "$@"', desc = "$EDITOR", block = true, for = "unix" },
+]
