@@ -3,7 +3,7 @@
 --
 -- Run via: rex do ~/.config/rex/auto-im.lua --all
 -- Managed by LaunchAgent: ~/Library/LaunchAgents/com.jindantong.rex-auto-im.plist
--- See ~/.config/rex/README.md for migration steps once Rex supports rex.on in init.lua.
+-- Keep separate from rex/init.lua until `rex config check` accepts `rex.on` in init.lua.
 
 local ENGLISH_IM = "com.apple.keylayout.ABC"
 local MACISM = "/opt/homebrew/bin/macism"
