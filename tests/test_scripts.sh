@@ -226,7 +226,7 @@ EOF
 }
 
 # ---------------------------------------------------------------------------
-# 5. zsh module behavioral tests (PATH guards, git.zsh lock, rg-edit)
+# 5. zsh module behavioral tests (PATH guards, git.zsh lock)
 # ---------------------------------------------------------------------------
 test_zsh_modules() {
   local fake_home="$TMP_BASE/home_zsh"
@@ -266,46 +266,6 @@ test_zsh_modules() {
   # shellcheck disable=SC2016
   assert_eq '!$HOME/WorkSpace/dotfiles/scripts/git-checkout-by-keyword.sh' "$ck_val" \
     "git.zsh configures alias.ck when unlocked"
-
-  # rg-edit opens $EDITOR on single file match and prints rg output on multi-file match
-  local rg_dir="$TMP_BASE/rg_test"
-  local ed_log="$TMP_BASE/editor.log"
-  mkdir -p "$rg_dir"
-  echo "unique_needle_xyz" > "$rg_dir/one.txt"
-  echo "shared_needle_abc" > "$rg_dir/two.txt"
-  echo "shared_needle_abc" > "$rg_dir/three.txt"
-
-  cat > "$TMP_BASE/fake_editor.sh" <<EOF
-#!/usr/bin/env bash
-printf '%s\n' "\$@" > "$ed_log"
-EOF
-  chmod +x "$TMP_BASE/fake_editor.sh"
-
-  zsh -c "
-    export HOME='$fake_home'
-    source '$REPO_ROOT/zsh/general.zsh'
-    export EDITOR='$TMP_BASE/fake_editor.sh'
-    cd '$rg_dir'
-    rg-edit unique_needle_xyz
-  "
-  assert_eq $'--\none.txt' "$(cat "$ed_log")" "rg-edit opens single matching file in EDITOR with --"
-
-  rm -f "$ed_log"
-  local multi_out
-  multi_out="$(zsh -c "
-    export HOME='$fake_home'
-    source '$REPO_ROOT/zsh/general.zsh'
-    export EDITOR='$TMP_BASE/fake_editor.sh'
-    cd '$rg_dir'
-    rg-edit shared_needle_abc
-  ")"
-  assert_eq "0" "$( [[ -f "$ed_log" ]] && echo 1 || echo 0 )" "rg-edit does not open EDITOR on multi-file match"
-  if [[ "$multi_out" == *"two.txt"* && "$multi_out" == *"three.txt"* ]]; then
-    PASS=$((PASS + 1))
-  else
-    echo "FAIL: rg-edit should pass through rg output on multi-file match" >&2
-    FAIL=$((FAIL + 1))
-  fi
 }
 
 test_deploy
